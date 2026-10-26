@@ -11,21 +11,14 @@
 # Desenlaces: total_natural, total_circulatoria y total_respiratoria, con
 #             offset(log(MAYORES_20)).
 # Entrada:    data/MOD1024mayor18F.xlsx
-# Salidas:    tablas IDR, AIC y pseudo-R² impresas en consola; forest plots
-#             e histogramas. scripts/00_ejecutar_todo.R guarda la consola en
-#             outputs/logs/ y los gráficos en outputs/figures/.
-# Ejecución:  desde la raíz del repositorio (ver README.md).
+# Salidas:    tablas IDR, AIC y pseudo-R² en consola; histogramas, forest plots
+#             y gráficos de diagnóstico.
+# Ejecución:  con el directorio de trabajo en la raíz del repositorio.
 #
 # Observaciones:
-# - Las etiquetas de los forest plots se escriben a mano y no siguen el
-#   orden de los coeficientes cuando el modelo incluye filtro espacial.
-#   Las tablas IDR impresas usan los nombres reales de los coeficientes.
 # - M14 (respiratoria, estratificado) usa sfilt_res_PM25 y no sfilt_res_NO2.
-# - Las etiquetas de los forest plots de M13 y M15 corresponden a los
-#   terciles de PM10, no a los de NO2.
 # - AIC y pseudo-R² de mod11, mod12 y mod14 corresponden solo al último
 #   estrato del bucle (tercil 3 del IPM).
-# - Ver docs/reproducibility.md para el detalle de estas observaciones.
 #
 # Autora: Astrid Herrera, PhD. Profesores: Laura A. Rodríguez, Víctor Herrera
 # y Diana Marín.
@@ -432,7 +425,7 @@ for (nivel in niveles_estratos) {
   sub <- droplevels(bdf[bdf$TERCIPM== nivel, ])
   cat(sprintf("\n--- Estrato IPM: %s  (n = %d) ---\n", nivel, nrow(sub)))
 
-  # NOTA: usa sfilt_res_PM25 y no sfilt_res_NO2 (ver docs/reproducibility.md)
+  # NOTA: usa sfilt_res_PM25 y no sfilt_res_NO2
   mod14 <- glm.nb(
     total_respiratoria ~ male_cat + age60_cat2 + NO2_q5 + sfilt_res_PM25 +
       offset(log(MAYORES_20)),

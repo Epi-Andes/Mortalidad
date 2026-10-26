@@ -5,28 +5,18 @@
 .Rproj.user/
 Rplots.pdf
 
-# renv: se versiona renv.lock (y, si se activa el proyecto, .Rprofile y renv/activate.R)
-renv/library/
-renv/local/
-renv/cellar/
-renv/lock/
-renv/python/
-renv/sandbox/
-renv/staging/
+# Bases de datos: no se incluyen en el repositorio
+data/
 
 # Salidas generadas por scripts/00_ejecutar_todo.R
 outputs/
 
-# Bases analíticas por sector censal: no se versionan mientras no se confirmen
-# las condiciones de redistribución de los datos de la SDS (ver data/README.md)
-data/MOD*.xlsx
-
-# Informe del proyecto: se entrega por separado
-docs/informe/
+# Biblioteca local de renv (se versiona solo renv.lock)
+renv/library/
+renv/staging/
 
 # Archivos temporales y de sistema
 ~$*
-*.tmp
 .DS_Store
 Thumbs.db
 desktop.ini

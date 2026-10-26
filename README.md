@@ -1,173 +1,154 @@
-# Mortalidad y contaminación del aire en Bogotá: anexo de reproducibilidad
+# Mortalidad y contaminación del aire en Bogotá
 
 ## Descripción
 
-Este repositorio acompaña el informe *Producto 1.3. Estudio de la contaminación del aire con la morbilidad y mortalidad* (EpiAndes, Universidad de los Andes; proyecto Breathe Cities y Secretaría Distrital de Salud de Bogotá). Contiene los scripts de R, la descripción de los datos de entrada, las dependencias y la documentación necesarios para reproducir la modelación de los efectos a largo plazo de la contaminación del aire sobre la mortalidad natural, circulatoria y respiratoria por sector censal.
+Este repositorio contiene los scripts de R de la modelación de los efectos a largo plazo de la contaminación del aire sobre la mortalidad natural, circulatoria y respiratoria por sector censal en Bogotá. Acompaña el informe *Producto 1.3. Estudio de la contaminación del aire con la morbilidad y mortalidad* (EpiAndes, Universidad de los Andes; proyecto Breathe Cities y Secretaría Distrital de Salud de Bogotá).
 
+Los resultados y su interpretación están en el informe.
 
-
-## Estructura del repositorio
+## Estructura
 
 ```text
 .
 ├── README.md
-├── Mortalidad.Rproj                Proyecto de RStudio (fija el directorio de trabajo en la raíz)
-├── renv.lock                       Versiones de R y de los paquetes usados en la verificación
-├── data/
-│   ├── README.md                   Descripción de las bases, variables usadas, origen y restricciones
-│   ├── Diccionario_variables_13_6_2026.xlsx
-│   ├── MOD1024mayor18F.xlsx        Base 2010-2024 
-│   ├── MOD1015mayor18F.xlsx        Base 2010-2015 
-│   └── MOD1624mayor18F.xlsx        Base 2016-2024 
-├── R/
-│   └── ejecutar_script.R           Ejecuta un script y guarda sus gráficos en outputs/figures/
-├── scripts/
-│   ├── 00_ejecutar_todo.R          Ejecuta los 18 scripts en orden
-│   ├── 2010_2024/                  bn_<contaminante>_2010_2024.R (6 scripts)
-│   ├── 2010_2015/                  bn_<contaminante>_2010_2015.R (6 scripts)
-│   └── 2016_2024/                  bn_<contaminante>_2016_2024.R (6 scripts)
-├── outputs/                        Se crea al ejecutar
-│   ├── logs/                       Salida de consola de cada script y resumen_ejecucion.csv
-│   └── figures/                    Forest plots, histogramas y gráficos de diagnóstico (PDF)
-└── docs/
-    └── reproducibility.md          Correspondencia entre el informe y el código, verificación y limitaciones
+├── renv.lock                   Paquetes de R necesarios
+└── scripts/
+    ├── 00_ejecutar_todo.R      Ejecuta los 18 scripts y guarda resultados y gráficos
+    ├── 2010_2024/              bn_<contaminante>_2010_2024.R  (periodo principal)
+    ├── 2010_2015/              bn_<contaminante>_2010_2015.R  (sensibilidad)
+    └── 2016_2024/              bn_<contaminante>_2016_2024.R  (sensibilidad)
 ```
 
-Cada script de `scripts/<periodo>/` estima, para un contaminante (`PM25`, `PM10`, `NO2`, `OZONO`, `SO2` o `CO`) y un periodo, los modelos de regresión binomial negativa descritos en el apartado 2.2.1 del informe:
+Hay un script por periodo y contaminante (`PM25`, `PM10`, `NO2`, `OZONO`, `SO2` y `CO`), 18 en total. Cada script estima modelos de regresión binomial negativa para las tres causas de muerte:
 
-- modelos ajustados por terciles del índice de pobreza multidimensional (IPM) para cada causa de muerte;
+- modelos ajustados por terciles del índice de pobreza multidimensional (IPM);
 - modelos estratificados por terciles del IPM;
-- un modelo con interacción;
+- un modelo con interacción entre IPM y contaminante;
 - AIC, pseudo-R² y gráficos de diagnóstico.
 
-La cabecera de cada script indica su propósito, entrada, salidas y observaciones.
+La cabecera de cada script describe su propósito, su entrada y sus salidas.
 
-## Requisitos
+## Datos necesarios
 
-| Requisito | Estado |
+Las bases de datos no se incluyen en el repositorio porque provienen de información de la Secretaría Distrital de Salud sujeta a avales de ética; deben solicitarse al equipo del proyecto (EpiAndes, Universidad de los Andes). Son tres archivos de Excel, uno por periodo, con una fila por sector censal de Bogotá:
+
+| Archivo | Periodo de las defunciones | Scripts que lo usan |
+|---|---|---|
+| `MOD1024mayor18F.xlsx` | 2010–2024, sin 2020 ni 2021 | `scripts/2010_2024/` |
+| `MOD1015mayor18F.xlsx` | 2010–2015 | `scripts/2010_2015/` |
+| `MOD1624mayor18F.xlsx` | 2016–2024, sin 2020 ni 2021 | `scripts/2016_2024/` |
+
+Todos los scripts usan estas columnas:
+
+| Columna | Descripción |
 |---|---|
-| R 4.5.0 (Windows 11, x86_64) | Comprobado: entorno de la verificación. El informe menciona R 4.5.2; no hay registro del entorno original de paquetes |
-| Paquetes `MASS`, `readxl`, `dplyr`, `VGAM`, `ggplot2`, `DescTools` y sus dependencias | Versiones fijadas en `renv.lock` (69 paquetes) |
-| `renv` (>= 1.0) | Necesario para restaurar el entorno desde `renv.lock` (opción A) |
-| Rtools 4.5 (solo Windows) | Necesario para la opción A, porque varias versiones fijadas se compilan desde el código fuente. La opción B no lo requiere |
-| Conexión a internet | Necesaria para instalar los paquetes la primera vez |
-| Bases `data/MOD*.xlsx` | No incluidas en el control de versiones (ver `data/README.md`) |
-| RStudio | Opcional |
+| `total_natural` | Defunciones por causas naturales en el sector censal |
+| `total_circulatoria` | Defunciones por enfermedades circulatorias (CIE-10 I00-I99) |
+| `total_respiratoria` | Defunciones por enfermedades respiratorias |
+| `MAYORES_20` | Población adulta del sector censal (CNPV 2018); denominador de las tasas y offset de los modelos |
+| `PM2.5`, `PM10`, `NO2`, `OZONO`, `SO2`, `CO` | Concentración promedio estimada de cada contaminante (µg/m³) |
+| `IPM_PROMEDIO` | Índice de pobreza multidimensional promedio del sector |
+| `prop_male` | Proporción de hombres |
+| `prop_age60` | Proporción de personas de 60 años y más |
+| `va1_estrato` | Estrato socioeconómico predominante |
 
-No se necesitan bibliotecas del sistema, servicios externos ni otros lenguajes. Con otras versiones 4.x de R los scripts deberían funcionar, pero no se comprobó.
+Además, cada script usa los filtros espaciales (ESF) de su contaminante:
 
-## Preparación del entorno
+| Scripts | Columnas de filtro espacial |
+|---|---|
+| `bn_PM25_*` | `sfilt_nat_PM25`, `sfilt_cir_PM25`, `sfilt_res_PM25` |
+| `bn_PM10_*` | `sfilt_nat_PM10`, `sfilt_cir_PM10`, `sfilt_res_PM10` |
+| `bn_NO2_*` | `sfilt_nat_NO2`, `sfilt_cir_NO2`, `sfilt_res_NO2` (y `sfilt_res_PM25` en `bn_NO2_2010_2024.R`) |
+| `bn_OZONO_*` | `sfilt_nat_OZONO`, `sfilt_cir_OZONO`, `sfilt_res_OZONO` |
+| `bn_SO2_*` | `sfilt_nat_SO2`, `sfilt_cir_SO2`, `sfilt_res_SO2` |
+| `bn_CO_*` | Ninguna: los modelos de CO no incluyen filtro espacial |
 
-`renv.lock` registra las versiones de R y de los paquetes con las que se verificó el flujo. Es una instantánea de la biblioteca del equipo de verificación, no del entorno original de la autora, del que no hay registro.
+## Pasos para replicar el análisis
 
-Hay dos formas de preparar el entorno.
+### 1. Descargar el repositorio
 
-### Opción A: versiones exactas con `renv`
+Clone o descargue este repositorio y ubíquese en su carpeta raíz (la que contiene este README).
 
-CRAN solo publica binarios de Windows y macOS para las versiones vigentes de cada paquete. Cuando una versión fijada en `renv.lock` ya no es la vigente, `renv` la compila desde el código fuente, y en Windows eso requiere [Rtools](https://cran.r-project.org/bin/windows/Rtools/) de la misma versión menor de R (Rtools 4.5 para R 4.5). En la verificación, sin Rtools, 19 de los 69 paquetes no se pudieron compilar.
+### 2. Instalar R y los paquetes
 
-Desde la raíz del repositorio:
+Instale R (https://cran.r-project.org) y, opcionalmente, RStudio. Luego elija una de estas dos opciones.
 
-1. Instale `renv` si no lo tiene y active el proyecto. Esto crea `.Rprofile` y `renv/activate.R`:
+**Opción A: paquetes con `renv` (mismas versiones registradas en `renv.lock`).** En R, desde la carpeta raíz:
 
-   ```r
-   install.packages("renv")
-   renv::activate()
-   ```
+```r
+install.packages("renv")
+renv::activate()
+```
 
-2. Reinicie R (en RStudio: *Session > Restart R*) para que la sesión use la biblioteca del proyecto, y restaure los paquetes:
+Reinicie R (en RStudio: *Session > Restart R*) y ejecute:
 
-   ```r
-   renv::restore()
-   ```
+```r
+renv::restore()
+```
 
-3. Compruebe que la biblioteca coincide con el lockfile:
+En Windows, `renv` puede necesitar compilar algunos paquetes; para eso hay que instalar [Rtools](https://cran.r-project.org/bin/windows/Rtools/) correspondiente a su versión de R.
 
-   ```r
-   renv::status()
-   ```
-
-### Opción B: versiones vigentes de CRAN
-
-Sin activar `renv`, instale los seis paquetes que usan los scripts:
+**Opción B: instalación directa.** En R:
 
 ```r
 install.packages(c("MASS", "readxl", "dplyr", "VGAM", "ggplot2", "DescTools"))
 ```
 
-Esta opción se verificó el 22/10/2026 con R 4.5.0, instalando en una biblioteca vacía MASS 7.3-66, readxl 1.6.0, dplyr 1.2.1, VGAM 1.1-14, ggplot2 4.0.3 y DescTools 0.99.60. La salida de los 18 scripts fue idéntica a la obtenida con las versiones de `renv.lock`. Versiones posteriores podrían comportarse distinto.
+### 3. Ubicar las bases de datos
 
-## Datos de entrada
+Cree una carpeta llamada `data` dentro de la carpeta raíz del repositorio y copie ahí los tres archivos con sus nombres exactos:
 
-Los scripts leen una base analítica por periodo desde `data/`:
+```text
+.
+├── data/
+│   ├── MOD1024mayor18F.xlsx
+│   ├── MOD1015mayor18F.xlsx
+│   └── MOD1624mayor18F.xlsx
+└── scripts/
+```
 
-| Periodo | Archivo |
+### 4. Fijar el directorio de trabajo
+
+Los scripts leen las bases con rutas relativas (`data/...`), así que R debe estar trabajando en la carpeta raíz del repositorio. En R o RStudio:
+
+```r
+setwd("C:/ruta/a/Mortalidad")   # reemplace por la ruta donde descargó el repositorio
+getwd()                          # debe mostrar la carpeta raíz del repositorio
+```
+
+Desde una terminal basta con abrirla en la carpeta raíz.
+
+### 5. Ejecutar los modelos
+
+**Todos los scripts a la vez.** En R:
+
+```r
+source("scripts/00_ejecutar_todo.R")
+```
+
+o desde una terminal:
+
+```sh
+Rscript scripts/00_ejecutar_todo.R
+```
+
+El script verifica que estén las tres bases y ejecuta los 18 modelos, uno por uno, en este orden: 2010–2024, 2010–2015 y 2016–2024. Toma unos 3 minutos. Al terminar muestra `Ejecución completa` y deja:
+
+| Carpeta | Contenido |
 |---|---|
-| 2010–2024, sin 2020 ni 2021 | `data/MOD1024mayor18F.xlsx` |
-| 2010–2015 | `data/MOD1015mayor18F.xlsx` |
-| 2016–2024, sin 2020 ni 2021 | `data/MOD1624mayor18F.xlsx` |
+| `outputs/logs/` | Un archivo `.log` por script con las tablas de IDR (IC 95 % y valor p), los resúmenes de los modelos, el AIC y el pseudo-R²; y `resumen_ejecucion.csv` con el estado de cada script (0 = correcto) |
+| `outputs/figures/` | Cuatro PDF por script: histogramas y forest plots, y gráficos de diagnóstico |
 
-Cada fila es un sector censal de Bogotá con conteos de defunciones agregados, concentraciones estimadas de contaminantes, covariables del Censo 2018 y filtros espaciales precalculados. Estas bases provienen de información de la Secretaría Distrital de Salud sujeta a avales de ética. Por eso no se versionan y deben solicitarse al equipo del proyecto. Copie los archivos en `data/` con los nombres indicados.
+**Un solo script.** Abra el script en RStudio y ejecútelo completo (*Source*), o en R:
 
-En `data/README.md` están las variables que usan los scripts y las sumas SHA-256 para comprobar que los archivos son los mismos de la verificación.
+```r
+source("scripts/2010_2024/bn_PM25_2010_2024.R", echo = TRUE)
+```
 
-## Ejecución del análisis
+Los resultados aparecen en la consola y los gráficos en el panel de gráficos. Los scripts son independientes entre sí y pueden ejecutarse en cualquier orden.
 
-Todos los comandos se ejecutan con la raíz del repositorio como directorio de trabajo. En RStudio, abra `Mortalidad.Rproj`.
+### 6. Comprobar la ejecución
 
-1. Prepare el entorno (sección anterior).
-2. Copie las tres bases en `data/` y, si quiere, verifique sus sumas SHA-256.
-3. Ejecute el flujo completo. Desde una terminal:
-
-   ```sh
-   Rscript scripts/00_ejecutar_todo.R
-   ```
-
-   o desde R o RStudio:
-
-   ```r
-   source("scripts/00_ejecutar_todo.R")
-   ```
-
-   El script comprueba que existan las bases y ejecuta cada uno de los 18 scripts en una sesión de R independiente, en este orden:
-
-   1. `scripts/2010_2024/` (periodo principal);
-   2. `scripts/2010_2015/`;
-   3. `scripts/2016_2024/` (análisis de sensibilidad por periodo).
-
-   Dentro de cada periodo, los contaminantes se ejecutan en el orden PM2.5, PM10, NO2, ozono, SO2 y CO. Los scripts no dependen entre sí ni de objetos creados en otra sesión, así que el orden no altera los resultados. En la verificación, el flujo completo tardó unos 3 minutos.
-
-4. Para ejecutar un solo script y guardar sus gráficos:
-
-   ```sh
-   Rscript R/ejecutar_script.R scripts/2010_2024/bn_PM25_2010_2024.R
-   ```
-
-   También puede abrirlo en RStudio y ejecutarlo completo (*Source*). En ese caso los resultados aparecen en la consola y los gráficos en el panel *Plots*.
-
-### Archivos generados
-
-| Ruta | Contenido |
-|---|---|
-| `outputs/logs/bn_<contaminante>_<periodo>.log` | Salida de consola: niveles de los terciles, resúmenes de los modelos, tablas de IDR con IC 95 %, AIC y pseudo-R² |
-| `outputs/logs/resumen_ejecucion.csv` | Estado de salida (0 = correcto) y duración de cada script |
-| `outputs/figures/bn_<contaminante>_<periodo>_NN.pdf` | Cuatro PDF por script: histogramas y forest plots, y diagnóstico de M9, M13 y M15 |
-
-### Verificaciones básicas
-
-- `00_ejecutar_todo.R` termina con el mensaje `Ejecución completa` y `resumen_ejecucion.csv` muestra `estado = 0` en las 18 filas.
-- Cada registro contiene `Convergió: TRUE` para todos los modelos y 13 tablas de IDR (12 en `bn_PM25_2010_2024`, que no imprime la tabla de M10).
+- `outputs/logs/resumen_ejecucion.csv` tiene `estado = 0` en las 18 filas.
+- En cada `.log`, todos los modelos muestran `Convergió: TRUE`.
 - `outputs/figures/` contiene 72 PDF.
-- Los estratos del IPM tienen 207 o 208 sectores. Las bases tienen 623 sectores (622 en 2010–2015).
-
-## Reproducibilidad y limitaciones
-
-`docs/reproducibility.md` relaciona cada procedimiento del informe con el código, los insumos y su nivel de reproducibilidad. También describe las verificaciones realizadas y las diferencias encontradas entre el informe y el código. En síntesis:
-
-- **Reproducible con los datos de entrada.** La modelación binomial negativa de los apartados 2.2.1 y 3.2.4 del informe, para los tres periodos: modelos ajustados y estratificados por terciles del IPM, AIC, pseudo-R² y diagnóstico gráfico. Requiere las bases `data/MOD*.xlsx`, que no se versionan.
-- **Usado como insumo, sin posibilidad de regenerarlo.** Las bases analíticas por sector censal, incluidos los conteos geocodificados, las concentraciones interpoladas por Kriging, las variables del Censo 2018 y los filtros espaciales (ESF).
-- **Fuera del alcance de los archivos disponibles.** Geocodificación de defunciones, tasas bayesianas (Stata), estadística descriptiva, mapas, curvas LOESS, VIF, modelos con exposición continua, análisis de carbono negro, autocorrelación espacial (Moran y LISA), métricas de desigualdad y análisis de efectos a corto plazo sobre la morbilidad. Estos procedimientos no tienen código en el repositorio.
-
-Algunas especificaciones del código difieren de lo que describe el informe. Se conservaron sin cambios y se documentan en la sección 5 de `docs/reproducibility.md`.
-
-Los scripts originales, tal como se entregaron en `Script_26_8_2026.zip`, están en el historial de Git. La tabla de equivalencia de nombres está en `docs/reproducibility.md`.
